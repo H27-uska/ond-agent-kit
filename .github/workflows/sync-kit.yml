@@ -1,0 +1,43 @@
+name: sync-ond-kit
+
+on:
+  push:
+    paths:
+      - '.github/workflows/sync-kit.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    if: github.actor != 'github-actions[bot]'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download OND SDK snapshot and verify manifest
+        run: |
+          set -euo pipefail
+          BASE="https://4kfgxp0wneu9n.aiforce.cloud/app/app_17dysd92gkh"
+          mkdir -p sdk docs
+          for f in README.md ond.py manifest.json universal-backend-sdk.d.ts universal-backend-sdk.js universal-backend-sdk.min.js universal-backend.d.ts universal-backend.esm.js universal-backend.min.js; do
+            curl -fsSL "$BASE/sdk/$f" -o "sdk/$f"
+          done
+          curl -fsSL "$BASE/agent-guide.md" -o docs/agent-guide.md
+          curl -fsSL "$BASE/api/openapi.json" -o docs/openapi.json
+          python3 - <<'PY'
+          import json, hashlib, pathlib
+          m = json.load(open('sdk/manifest.json'))
+          for rel, info in m['files'].items():
+              p = pathlib.Path('docs/agent-guide.md') if rel == 'agent-guide.md' else pathlib.Path(rel)
+              data = p.read_bytes()
+              got = hashlib.sha256(data).hexdigest()
+              assert got == info['sha256'], f'sha mismatch {rel}: {got} != {info[\"sha256\"]}'
+          print('manifest verified', len(m['files']), 'files')
+          PY
+      - name: Commit synced snapshot
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add sdk docs
+          if git diff --cached --quiet; then echo 'no changes'; else git commit -m 'chore: sync OND SDK snapshot from production'; git push; fi
