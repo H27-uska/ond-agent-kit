@@ -1,6 +1,6 @@
 # OND 后端接入指南（面向 agent）
 
-> 版本 v1.3.3 · 更新 2026-12-21 · 匿名可读 · **只写现状，不写历史**
+> 版本 v1.3.4 · 更新 2026-12-21 · 匿名可读 · **只写现状，不写历史**
 > 本文件由应用自身提供，稳定地址：`https://4kfgxp0wneu9n.aiforce.cloud/app/app_17dysd92gkh/agent-guide.md`
 > 读到这份文档的 agent：把它当作接线说明书，按第 3 节的 curl 直接跑，不要凭猜测改路径或字段名。
 
@@ -50,6 +50,22 @@ https://4kfgxp0wneu9n.aiforce.cloud/app/app_17dysd92gkh
 **浏览器跨域（CORS）**：`/api/*` 允许任意来源（`Access-Control-Allow-Origin: *`），允许 `Authorization`、`X-API-Key`、`Content-Type`、`X-Suda-CSRF-Token`、`X-Request-Id` 等请求头；**响应不带 `Access-Control-Allow-Credentials`**，跨域请把凭证放请求头（Bearer / API Key），不要依赖 cookie。带预检头（`Origin` + `Access-Control-Request-Method`）的 `OPTIONS` 返回 204、不需要登录；不带这两个头的裸 `OPTIONS` 会返回 401，不是预检。
 
 创建 API Key（普通用户可自助）：`POST /api/api-keys`，body `{"name":"my-key","scope":"read_only"}`。权限字段名是 **`scope`**（单数，不是 `scopes`），可选 `read_only` / `read_write`（默认 `read_write`）；传了不认识的字段会返回 400。返回的 `rawKey` 只在创建响应里出现一次，请立即保存。
+
+```bash
+# 创建：Key ID 在响应体的 apiKey.id 里，不在顶层
+curl -s -X POST "$BASE/api/api-keys" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"name":"my-key","scope":"read_only"}'
+# → {"success":true,"apiKey":{"id":"<uuid>","name":"my-key","keyPrefix":"...","scope":"read_only","isRevoked":false,...},"rawKey":"<只显示这一次>"}
+
+# 列表：撤销时用 keys[].id
+curl -s "$BASE/api/api-keys?page=1&pageSize=20" -H "Authorization: Bearer $TOKEN"
+# → {"keys":[{"id":"<uuid>","name":"my-key","keyPrefix":"...","scope":"read_only","isRevoked":false,...}],"total":1}
+
+# 撤销：DELETE 路径里的 id 必须是上面拿到的 UUID
+curl -s -X DELETE "$BASE/api/api-keys/<id>" -H "Authorization: Bearer $TOKEN"
+# → {"success":true}
+# 若报 400「不支持的 id 格式」，通常是 id 取成了顶层空值或 name，回到 apiKey.id / keys[].id 取值
+```
 
 API Key 管理（普通用户，只能操作自己的）：`GET /api/api-keys?page=1&pageSize=20` 列表；`GET /api/api-keys/<id>` 详情；`DELETE /api/api-keys/<id>` 撤销。**撤销是软撤销**：Key 立即失效（401），但列表里仍保留该条并标 `isRevoked:true`。
 Key 误放到 `Authorization: Bearer` 会 401 并明确提示只能放 `X-API-Key`；已撤销或不存在的 Key 统一返回 `API Key 无效或已撤销`，过期 Key 返回 `API Key 已过期`。
@@ -211,11 +227,11 @@ curl -s -L "$BASE/api/files/<fileId>/download" -H "Authorization: Bearer $TOKEN"
 - 不要调用写接口修改他人数据；测试数据用完即删（自己的表可 `DELETE /api/user/tables/<id>`，文件可 `DELETE /api/files/<id>/item`）。
 - 不要往旧网关写新代码（它只是备用入口）。
 - 不要用控制面的写接口（默认只读，返回 409）。
-- 不要把本文档里的示例当成"全部接口"；公开的机器可读接口清单在 `/api/openapi.json`，管理员可看 `/api/admin/openapi.json`。
+- 不要把本文档里的示例当成"全部接口"；公开的机器可读接口清单在 `/api/openapi.json`（覆盖公开数据面端点，字段细节与特殊规则以本指南为准），管理员可看 `/api/admin/openapi.json`。
 
 ---
 
-## 8. 工具包（可直接拉取，v0.1）
+## 8. 工具包（可直接拉取，v0.1.2）
 
 - 一页索引：`GET <BASE>/llms.txt`（指向指南、工具包、公开接口清单）。
 - Python 单文件客户端（零依赖，含命令行与自检）：`GET <BASE>/sdk/ond.py`
@@ -223,9 +239,9 @@ curl -s -L "$BASE/api/files/<fileId>/download" -H "Authorization: Bearer $TOKEN"
   curl -s "$BASE/sdk/ond.py" -o ond.py
   python3 ond.py selftest        # 匿名基线；加上 OND_USERNAME/OND_PASSWORD 或 OND_API_KEY 可测读写并自动清理
   ```
-- JS SDK（浏览器 + Node，零依赖）：`GET <BASE>/sdk/universal-backend-sdk.min.js`（类型声明 `.d.ts` 同目录）。
+- JS SDK（浏览器 + Node，零依赖）：`GET <BASE>/sdk/universal-backend-sdk.min.js`（类型声明 `.d.ts` 同目录；新接入用 `universal-backend-sdk.*`，`universal-backend.*` 为旧版兼容文件）。
 - 机器可读接口清单（公开数据面，不含 `/api/admin`）：`GET <BASE>/api/openapi.json`
-- 版本与校验：`GET <BASE>/sdk/manifest.json`（kitVersion、日期、各文件 sha256）。
+- 版本与校验：`GET <BASE>/sdk/manifest.json`（kitVersion、日期、各文件 sha256；其中 `agent-guide.md` 对应根目录下载地址）。
 - 工具包说明与错误速查：`GET <BASE>/sdk/README.md`。
 
 ---

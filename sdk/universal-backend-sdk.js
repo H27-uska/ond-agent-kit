@@ -458,8 +458,7 @@
     };
     if (params.keyword !== undefined) query.keyword = params.keyword;
     if (params.includeDeleted) query.includeDeleted = 'true';
-    if (params.filter) query.filter = JSON.stringify(params.filter);
-    if (params.sort) query.sort = JSON.stringify(params.sort);
+    if (params.include !== undefined) query.include = params.include;
     return this._ub._request('GET', this._basePath + '/records', { query: query });
   };
 
@@ -481,6 +480,7 @@
     return this._ub._request('DELETE', this._basePath + '/records/' + id, { query: query });
   };
 
+  // Legacy helper (not part of the public agent guide).
   TableClient.prototype.restore = function (id) {
     return this._ub._request('POST', this._basePath + '/records/' + id + '/restore');
   };
@@ -495,28 +495,33 @@
     });
   };
 
+  // Legacy helper (not part of the public agent guide).
   TableClient.prototype.query = function (params) {
     return this._ub._request('POST', this._basePath + '/query', { body: params || {} });
   };
 
+  // Legacy helper (not part of the public agent guide).
   TableClient.prototype.bulkCreate = function (records) {
     return this._ub._request('POST', this._basePath + '/records/batch', {
       body: { action: 'create', records: records },
     });
   };
 
+  // Legacy helper (not part of the public agent guide).
   TableClient.prototype.bulkUpdate = function (records) {
     return this._ub._request('POST', this._basePath + '/records/batch', {
       body: { action: 'update', records: records },
     });
   };
 
+  // Legacy helper (not part of the public agent guide).
   TableClient.prototype.bulkDelete = function (ids) {
     return this._ub._request('POST', this._basePath + '/records/batch', {
       body: { action: 'delete', ids: ids },
     });
   };
 
+  // Legacy helper (not part of the public agent guide).
   TableClient.prototype.exportCSV = function (params) {
     params = params || {};
     var query = {};
@@ -533,10 +538,12 @@
     });
   };
 
+  // Legacy helper (not part of the public agent guide).
   TableClient.prototype.createShare = function (options) {
     return this._ub._request('POST', this._basePath + '/share', { body: options || {} });
   };
 
+  // Legacy helper (not part of the public agent guide).
   TableClient.prototype.revokeShare = function (token) {
     return this._ub._request('DELETE', this._basePath + '/share/' + token);
   };

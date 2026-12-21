@@ -19,10 +19,9 @@ export interface UniversalBackendOptions {
 export interface ListParams {
   page?: number;
   pageSize?: number;
-  filter?: Record<string, any>;
-  sort?: Record<string, 'asc' | 'desc'> | Array<{ field: string; order: 'asc' | 'desc' }>;
   keyword?: string;
   includeDeleted?: boolean;
+  include?: string;
 }
 
 export interface ListResponse<T = any> {
@@ -110,14 +109,22 @@ export class TableClient {
   create(data: Record<string, any>): Promise<any>;
   update(id: string, data: Record<string, any>): Promise<any>;
   delete(id: string, options?: DeleteOptions): Promise<{ success: boolean }>;
+  /** @deprecated 未在公开接入指南承诺，保留仅为兼容旧调用 */
   restore(id: string): Promise<any>;
-  count(params?: { filter?: Record<string, any> }): Promise<CountResponse>;
+  count(params?: ListParams): Promise<CountResponse>;
+  /** @deprecated 未在公开接入指南承诺，保留仅为兼容旧调用 */
   query(params?: QueryParams): Promise<any>;
+  /** @deprecated 未在公开接入指南承诺，保留仅为兼容旧调用 */
   bulkCreate(records: Record<string, any>[]): Promise<any>;
+  /** @deprecated 未在公开接入指南承诺，保留仅为兼容旧调用 */
   bulkUpdate(records: Array<{ id: string; data: Record<string, any> }>): Promise<any>;
+  /** @deprecated 未在公开接入指南承诺，保留仅为兼容旧调用 */
   bulkDelete(ids: string[]): Promise<any>;
+  /** @deprecated 未在公开接入指南承诺，保留仅为兼容旧调用 */
   exportCSV(options?: ExportOptions): Promise<Blob | Buffer | string>;
+  /** @deprecated 未在公开接入指南承诺，保留仅为兼容旧调用 */
   createShare(options?: ShareOptions): Promise<ShareResult>;
+  /** @deprecated 未在公开接入指南承诺，保留仅为兼容旧调用 */
   revokeShare(token: string): Promise<{ success: boolean }>;
 }
 

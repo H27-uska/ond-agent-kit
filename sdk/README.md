@@ -1,4 +1,4 @@
-# OND 接入工具包（v0.1，2026-12-20）
+# OND 接入工具包（v0.1.2，2026-12-21）
 
 配 `agent-guide.md` 使用。文档告诉你"怎么调"，这里的东西让你"一次调对"。
 
@@ -7,7 +7,8 @@
 | 文件 | 用途 |
 |---|---|
 | `ond.py` | Python 3 单文件客户端（只用标准库）+ 命令行工具 + 自检 |
-| `universal-backend-sdk.min.js` / `universal-backend-sdk.js` | JS SDK（浏览器 + Node，零依赖，UMD） |
+| `universal-backend-sdk.min.js` / `universal-backend-sdk.js` | 当前 JS SDK（浏览器 + Node，零依赖，UMD；新接入用这个） |
+| `universal-backend.esm.js` / `universal-backend.min.js` | 旧版 JS 构建，仅为兼容保留，新接入不要使用 |
 | `universal-backend-sdk.d.ts` | JS SDK 的类型声明 |
 | `manifest.json` | 本工具包版本、日期、各文件 sha256 |
 
@@ -25,8 +26,8 @@ curl -s "$BASE/sdk/ond.py" -o ond.py
 python3 ond.py selftest
 ```
 
-匿名基线检查 5 项：`GET /api/version`、`GET /api/health`、`GET /agent-guide.md`、CORS 预检（`OPTIONS /api/items` 应返回 204）、`GET /api/openapi.json`。
-全部 PASS 说明网络、地址、文档入口都是通的。
+匿名基线检查 6 项：`GET /api/version`、`GET /api/health`、`GET /agent-guide.md`、CORS 预检（`OPTIONS /api/items` 应返回 204）、`GET /api/openapi.json`、未授权访问 `/api/items` 返回 401 且带 `requestId`。
+全部 PASS 说明网络、地址、文档入口和鉴权边界都是通的。
 
 有账号或 API Key 时再加一段读写检查（自动清理测试数据）：
 
@@ -76,6 +77,8 @@ await ub.files.upload(Buffer.from('hello'), { fileName: 'demo.txt', fileType: 't
 ```
 
 - 用 API Key 时：`new UniversalBackend({ baseURL, apiKey: '...' })`（请求头 `X-API-Key`）。
+- 记录列表 `table(code).list()` 只支持 `page` / `pageSize` / `keyword` / `includeDeleted` / `include`，不再发送 `filter` / `sort`；过去留在 `.d.ts` 里的 `query` / `bulkCreate` / `exportCSV` / `createShare` / `restore` 等属于未承诺的旧方法，已标 `@deprecated`，新接入不要依赖。
+- `manifest.json` 里的 `agent-guide.md` 对应应用根目录 `/agent-guide.md`；在本仓库中指南快照位于 `docs/agent-guide.md`，内容 SHA256 相同。
 - 浏览器端已支持跨域（CORS 已开启），可以直接 `fetch` 或使用上面这份 SDK；仍建议只放 `X-API-Key` 或 Bearer 头。
 - 注意：`ub.files.upload` 在 v0.1 已改成当前的两步接口（v1.0 旧版是 `filename/size/ PUT`，会 400）。
 

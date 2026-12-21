@@ -32,7 +32,7 @@ import urllib.request
 import uuid
 
 DEFAULT_BASE = "https://4kfgxp0wneu9n.aiforce.cloud/app/app_17dysd92gkh"
-KIT_VERSION = "0.1.1"
+KIT_VERSION = "0.1.2"
 USER_AGENT = f"ond-kit-python/{KIT_VERSION}"
 
 
@@ -232,8 +232,27 @@ class Ond:
 
     # ---------- 自定义表记录 ----------
 
-    def list_records(self, table_code, page=1, page_size=20):
-        return self.get(f"/api/tables/{table_code}/records", {"page": page, "pageSize": page_size})
+    def list_records(self, table_code, page=1, page_size=20, keyword=None, include_deleted=None, include=None):
+        params = {"page": page, "pageSize": page_size}
+        if keyword is not None:
+            params["keyword"] = keyword
+        if include_deleted is not None:
+            params["includeDeleted"] = "true" if include_deleted else "false"
+        if include is not None:
+            params["include"] = include
+        return self.get(f"/api/tables/{table_code}/records", params)
+
+    def create_user_table(self, table_code, name, fields, description=None):
+        body = {"tableCode": table_code, "name": name, "fields": fields}
+        if description is not None:
+            body["description"] = description
+        return self.post("/api/user/tables", body)
+
+    def delete_user_table(self, table_id):
+        return self.delete(f"/api/user/tables/{table_id}")
+
+    def add_user_table_field(self, table_id, field):
+        return self.post(f"/api/user/tables/{table_id}/fields", field)
 
     def create_record(self, table_code, data):
         return self.post(f"/api/tables/{table_code}/records", {"data": data})
@@ -286,6 +305,15 @@ class Ond:
         if scope:
             body["scope"] = scope
         return self.post("/api/api-keys", body)
+
+    def list_api_keys(self, page=1, page_size=20):
+        return self.get("/api/api-keys", {"page": page, "pageSize": page_size})
+
+    def get_api_key(self, key_id):
+        return self.get(f"/api/api-keys/{key_id}")
+
+    def revoke_api_key(self, key_id):
+        return self.delete(f"/api/api-keys/{key_id}")
 
 
 # ---------- selftest ----------
