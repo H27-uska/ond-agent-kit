@@ -32,7 +32,8 @@ jobs:
               p = pathlib.Path('docs/agent-guide.md') if rel == 'agent-guide.md' else pathlib.Path(rel)
               data = p.read_bytes()
               got = hashlib.sha256(data).hexdigest()
-              assert got == info['sha256'], f'sha mismatch {rel}: {got} != {info[\"sha256\"]}'
+              expected = info["sha256"]
+              assert got == expected, f"sha mismatch {rel}: {got} != {expected}"
           print('manifest verified', len(m['files']), 'files')
           PY
       - name: Commit synced snapshot
