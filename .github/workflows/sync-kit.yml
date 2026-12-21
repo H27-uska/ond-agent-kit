@@ -23,13 +23,14 @@ jobs:
           for f in README.md ond.py manifest.json universal-backend-sdk.d.ts universal-backend-sdk.js universal-backend-sdk.min.js universal-backend.d.ts universal-backend.esm.js universal-backend.min.js; do
             curl -fsSL "$BASE/sdk/$f" -o "sdk/$f"
           done
-          curl -fsSL "$BASE/agent-guide.md" -o docs/agent-guide.md
+          curl -fsSL "$BASE/agent-guide.md" -o agent-guide.md
+          cp agent-guide.md docs/agent-guide.md
           curl -fsSL "$BASE/api/openapi.json" -o docs/openapi.json
           python3 - <<'PY'
           import json, hashlib, pathlib
           m = json.load(open('sdk/manifest.json'))
           for rel, info in m['files'].items():
-              p = pathlib.Path('docs/agent-guide.md') if rel == 'agent-guide.md' else pathlib.Path(rel)
+              p = pathlib.Path(rel)
               data = p.read_bytes()
               got = hashlib.sha256(data).hexdigest()
               expected = info["sha256"]
@@ -40,5 +41,5 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add sdk docs
+          git add sdk docs agent-guide.md
           if git diff --cached --quiet; then echo 'no changes'; else git commit -m 'chore: sync OND SDK snapshot from production'; git push; fi
