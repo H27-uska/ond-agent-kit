@@ -44,6 +44,7 @@ from ond import Ond, OndError
 
 c = Ond(api_key="...")                       # 或 Ond(token="...")，或 c.login("user", "pass")
 print(c.list_items())
+print(c.list_records("orders", keyword="A-001"))
 item = c.create_item("hello", "world")
 c.delete_item(item["id"])
 c.upload_file("./demo.txt")                  # 两步上传已封装（presign -> multipart）
@@ -78,7 +79,7 @@ await ub.files.upload(Buffer.from('hello'), { fileName: 'demo.txt', fileType: 't
 
 - 用 API Key 时：`new UniversalBackend({ baseURL, apiKey: '...' })`（请求头 `X-API-Key`）。
 - 记录列表 `table(code).list()` 只支持 `page` / `pageSize` / `keyword` / `includeDeleted` / `include`，不再发送 `filter` / `sort`；过去留在 `.d.ts` 里的 `query` / `bulkCreate` / `exportCSV` / `createShare` / `restore` 等属于未承诺的旧方法，已标 `@deprecated`，新接入不要依赖。
-- `manifest.json` 里的 `agent-guide.md` 对应应用根目录 `/agent-guide.md`；在本仓库中指南快照位于 `docs/agent-guide.md`，内容 SHA256 相同。
+- `manifest.json` 里的 `agent-guide.md` 对应应用根目录 `/agent-guide.md`；GitHub 仓库 `ond-agent-kit` 的根目录 `agent-guide.md` 与 `docs/agent-guide.md` 是同内容快照，SHA256 与 manifest 一致。
 - 浏览器端已支持跨域（CORS 已开启），可以直接 `fetch` 或使用上面这份 SDK；仍建议只放 `X-API-Key` 或 Bearer 头。
 - 注意：`ub.files.upload` 在 v0.1 已改成当前的两步接口（v1.0 旧版是 `filename/size/ PUT`，会 400）。
 
@@ -88,7 +89,7 @@ await ub.files.upload(Buffer.from('hello'), { fileName: 'demo.txt', fileType: 't
 |---|---|
 | 400 `不支持的字段：scopes` | 权限字段名是 `scope`（单数），值 `read_only` / `read_write` |
 | 400 `data 为必填对象字段` | 自定义表记录要包一层：`{"data":{"字段":值}}` |
-| 400 `fileName、filePath、bucketId 为必填项` | 不要直接 `POST /api/files`；用两步上传（`presign` → `upload?fileId=`） |
+| 400 `fileName、filePath、bucketId 为必填项` / `POST /api/files` 报错 | 直接 POST `/api/files` 不是 multipart 上传入口；用两步上传（`presign` → `upload?fileId=`） |
 | 401 `API Key 无效或已撤销` | 检查值是不是完整的 `rawKey`（64 位 hex，不是前缀），且放在 `X-API-Key` 头里 |
 | 401 `登录已过期` | Bearer 令牌过期（2 小时）；用 refreshToken 换新（一次性）或重新登录 |
 | 401 `未登录` | 没带凭证，或用了 `?api_key=`（不支持查询参数） |
